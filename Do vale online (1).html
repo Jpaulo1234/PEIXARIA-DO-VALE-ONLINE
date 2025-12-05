@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mercearia Express</title>
+    
+    <!-- Tailwind CSS (Visual Moderno) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React (Motor do App) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel (Tradutor de Código) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Ajustes para parecer App Nativo */
+        body { -webkit-tap-highlight-color: transparent; user-select: none; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        
+        /* Animações */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ÍCONES SVG (Para não depender de bibliotecas externas) ---
+        const Icons = {
+            Cart: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>,
+            Plus: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>,
+            Minus: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line></svg>,
+            Trash: () => <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>,
+            ArrowLeft: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>,
+            Settings: () => <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>,
+            Home: () => <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>,
+            Whatsapp: () => <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        };
+
+        // --- DADOS INICIAIS ---
+        const INITIAL_PRODUCTS = [
+            { id: 1, name: "Arroz Branco Tipo 1", category: "Mercearia", price: 24.90, description: "Pacote de 5kg, marca premium.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Arroz+5kg" },
+            { id: 2, name: "Feijão Carioca", category: "Mercearia", price: 8.50, description: "Pacote de 1kg, grãos selecionados.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Feijao" },
+            { id: 3, name: "Detergente Líquido", category: "Limpeza", price: 2.99, description: "500ml, fragrância limão.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Detergente" },
+            { id: 4, name: "Sabão em Pó", category: "Limpeza", price: 18.90, description: "Caixa 1.6kg, limpeza profunda.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Sabao+Po" },
+            { id: 5, name: "Refrigerante Cola", category: "Bebidas", price: 9.00, description: "Garrafa 2L, bem gelada.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Refri+Cola" },
+            { id: 6, name: "Cerveja Lata", category: "Bebidas", price: 4.50, description: "Lata 350ml, pilsen.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Cerveja" },
+            { id: 7, name: "Alcatra Bovina", category: "Açougue", price: 45.90, description: "Preço por kg. Peça fresca.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Alcatra" },
+            { id: 8, name: "Frango Inteiro", category: "Açougue", price: 19.90, description: "Congelado, aprox 2kg.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Frango" },
+            { id: 9, name: "Shampoo", category: "Higiene", price: 12.50, description: "350ml, para todos os tipos de cabelo.", image: "https://placehold.co/400x300/e2e8f0/1e293b?text=Shampoo" },
+        ];
+        const CATEGORIES = ["Todos", "Mercearia", "Limpeza", "Bebidas", "Açougue", "Higiene"];
+
+        function App() {
+            // ESTADOS
+            const [view, setView] = useState('home'); 
+            const [activeCategory, setActiveCategory] = useState("Todos");
+            const [products, setProducts] = useState(INITIAL_PRODUCTS);
+            const [cart, setCart] = useState([]);
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [customerInfo, setCustomerInfo] = useState({ name: '', address: '' });
+            const [qty, setQty] = useState(1);
+            
+            // ADMIN
+            const [newProduct, setNewProduct] = useState({ name: '', price: '', category: 'Mercearia', description: '', image: 'https://placehold.co/400x300' });
+
+            // PERSISTÊNCIA
+            useEffect(() => {
+                const saved = localStorage.getItem('app_products');
+                if (saved) setProducts(JSON.parse(saved));
+            }, []);
+
+            useEffect(() => {
+                localStorage.setItem('app_products', JSON.stringify(products));
+            }, [products]);
+
+            // LÓGICA
+            const formatMoney = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            const addToCart = (prod, q) => {
+                setCart(prev => {
+                    const exists = prev.find(i => i.id === prod.id);
+                    if(exists) return prev.map(i => i.id === prod.id ? {...i, quantity: i.quantity + q} : i);
+                    return [...prev, {...prod, quantity: q}];
+                });
+                alert("Adicionado ao carrinho!");
+                setView('home');
+            };
+
+            const cartTotal = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+
+            const handleCheckout = () => {
+                if (!customerInfo.name || !customerInfo.address) return alert("Preencha nome e endereço!");
+                if (cart.length === 0) return alert("Carrinho vazio!");
+
+                // NÚMERO CONFIGURADO
+                const phone = "558899539596";
+                
+                let msg = `*NOVO PEDIDO ONLINE*\n----------------------\n`;
+                cart.forEach(i => msg += `• ${i.quantity}x ${i.name}\n`);
+                msg += `----------------------\n*Total: ${formatMoney(cartTotal)}*\n\n`;
+                msg += `*Cliente:* ${customerInfo.name}\n`;
+                msg += `*Endereço:* ${customerInfo.address}\n`;
+                msg += `\nAguardo confirmação!`;
+
+                window.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+            };
+
+            // RENDERIZAÇÃO
+            return (
+                <div className="max-w-md mx-auto bg-white min-h-screen shadow-2xl relative">
+                    
+                    {/* TOPO (Apenas Home) */}
+                    {view === 'home' && (
+                        <div className="sticky top-0 z-20 bg-white border-b border-gray-100 p-4 flex justify-between items-center safe-top">
+                            <div>
+                                <h1 className="text-xl font-bold text-emerald-800">Mercearia<span className="text-emerald-500">Express</span></h1>
+                                <p className="text-xs text-gray-500 flex items-center gap-1"><span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Aberto agora</p>
+                            </div>
+                            <div className="flex gap-2">
+                                <button onClick={() => setView('admin')} className="p-2 bg-gray-100 rounded-full text-gray-600"><Icons.Settings /></button>
+                                <button onClick={() => setView('cart')} className="p-2 bg-emerald-50 text-emerald-600 rounded-full relative">
+                                    <Icons.Cart />
+                                    {cart.length > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">{cart.reduce((a,b)=>a+b.quantity,0)}</span>}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* CONTEÚDO */}
+                    <main className="pb-20">
+                        
+                        {/* HOME */}
+                        {view === 'home' && (
+                            <div className="animate-fade-in">
+                                <div className="p-4">
+                                    <div className="bg-emerald-600 rounded-xl p-4 text-white shadow-lg mb-6">
+                                        <h2 className="text-lg font-bold">Ofertas do Dia</h2>
+                                        <p className="text-emerald-100 text-sm">Os melhores preços da região.</p>
+                                    </div>
+
+                                    {/* Categorias */}
+                                    <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide mb-2">
+                                        {CATEGORIES.map(cat => (
+                                            <button key={cat} onClick={() => setActiveCategory(cat)} 
+                                                className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${activeCategory === cat ? 'bg-emerald-600 text-white shadow' : 'bg-gray-100 text-gray-600'}`}>
+                                                {cat}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {/* Lista */}
+                                    <div className="grid grid-cols-2 gap-4">
+                                        {(activeCategory === "Todos" ? products : products.filter(p => p.category === activeCategory)).map(p => (
+                                            <div key={p.id} onClick={() => { setSelectedProduct(p); setQty(1); setView('product'); }}
+                                                className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-sm active:scale-95 transition-transform">
+                                                <div className="h-32 bg-gray-100"><img src={p.image} className="w-full h-full object-cover" /></div>
+                                                <div className="p-3">
+                                                    <p className="text-[10px] text-emerald-600 font-bold uppercase">{p.category}</p>
+                                                    <h3 className="font-semibold text-sm text-gray-800 leading-tight mb-1 line-clamp-2 h-10">{p.name}</h3>
+                                                    <p className="text-emerald-700 font-bold">{formatMoney(p.price)}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* PRODUTO */}
+                        {view === 'product' && selectedProduct && (
+                            <div className="animate-slide-up bg-white min-h-screen">
+                                <div className="relative h-72 bg-gray-100">
+                                    <img src={selectedProduct.image} className="w-full h-full object-cover" />
+                                    <button onClick={() => setView('home')} className="absolute top-4 left-4 bg-white p-2 rounded-full shadow"><Icons.ArrowLeft /></button>
+                                </div>
+                                <div className="p-6 -mt-6 bg-white rounded-t-3xl relative min-h-[50vh]">
+                                    <div className="flex justify-between items-start mb-4">
+                                        <div>
+                                            <p className="text-emerald-600 font-bold text-xs uppercase">{selectedProduct.category}</p>
+                                            <h1 className="text-2xl font-bold text-gray-900">{selectedProduct.name}</h1>
+                                        </div>
+                                        <span className="text-2xl font-bold text-emerald-600">{formatMoney(selectedProduct.price)}</span>
+                                    </div>
+                                    <p className="text-gray-500 mb-8 border-b pb-6">{selectedProduct.description}</p>
+                                    
+                                    <div className="flex items-center justify-between mb-8">
+                                        <span className="font-bold text-gray-700">Quantidade</span>
+                                        <div className="flex items-center gap-4 bg-gray-50 p-2 rounded-xl">
+                                            <button onClick={() => setQty(q => Math.max(1, q-1))} className="p-2 bg-white shadow rounded-lg"><Icons.Minus /></button>
+                                            <span className="font-bold text-lg w-6 text-center">{qty}</span>
+                                            <button onClick={() => setQty(q => q+1)} className="p-2 bg-emerald-600 text-white shadow rounded-lg"><Icons.Plus /></button>
+                                        </div>
+                                    </div>
+
+                                    <button onClick={() => addToCart(selectedProduct, qty)} className="w-full bg-emerald-600 text-white py-4 rounded-xl font-bold shadow-lg shadow-emerald-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
+                                        Adicionar • {formatMoney(selectedProduct.price * qty)}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* CARRINHO */}
+                        {view === 'cart' && (
+                            <div className="min-h-screen bg-gray-50 animate-slide-up">
+                                <div className="bg-white p-4 shadow-sm flex items-center gap-2 sticky top-0">
+                                    <button onClick={() => setView('home')}><Icons.ArrowLeft /></button>
+                                    <h2 className="font-bold text-lg">Seu Carrinho</h2>
+                                </div>
+                                <div className="p-4 space-y-4 pb-32">
+                                    {cart.length === 0 ? <p className="text-center text-gray-400 py-10">Carrinho vazio.</p> : cart.map(item => (
+                                        <div key={item.id} className="bg-white p-3 rounded-xl flex gap-3 shadow-sm">
+                                            <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden"><img src={item.image} className="w-full h-full object-cover"/></div>
+                                            <div className="flex-1">
+                                                <h4 className="font-bold text-sm text-gray-800">{item.name}</h4>
+                                                <p className="text-emerald-600 font-bold text-sm">{formatMoney(item.price)}</p>
+                                                <div className="flex items-center gap-3 mt-2">
+                                                    <button onClick={() => setCart(c => c.map(i => i.id===item.id ? {...i, quantity:Math.max(1, i.quantity-1)} : i))} className="text-gray-400 text-xs font-bold border rounded px-2">-</button>
+                                                    <span className="text-sm font-bold">{item.quantity}</span>
+                                                    <button onClick={() => setCart(c => c.map(i => i.id===item.id ? {...i, quantity:i.quantity+1} : i))} className="text-emerald-600 text-xs font-bold border rounded px-2">+</button>
+                                                </div>
+                                            </div>
+                                            <button onClick={() => setCart(c => c.filter(i => i.id !== item.id))} className="text-red-400"><Icons.Trash /></button>
+                                        </div>
+                                    ))}
+
+                                    {cart.length > 0 && (
+                                        <div className="bg-white p-4 rounded-xl shadow-sm space-y-3">
+                                            <h3 className="font-bold text-gray-800 border-b pb-2">Entrega</h3>
+                                            <input placeholder="Seu Nome" className="w-full bg-gray-50 p-3 rounded-lg border-none focus:ring-2 ring-emerald-500" value={customerInfo.name} onChange={e => setCustomerInfo({...customerInfo, name: e.target.value})} />
+                                            <textarea placeholder="Endereço Completo..." className="w-full bg-gray-50 p-3 rounded-lg border-none focus:ring-2 ring-emerald-500" rows="2" value={customerInfo.address} onChange={e => setCustomerInfo({...customerInfo, address: e.target.value})}></textarea>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {cart.length > 0 && (
+                                    <div className="fixed bottom-0 w-full max-w-md bg-white p-4 border-t shadow-lg safe-bottom">
+                                        <div className="flex justify-between mb-3 text-lg font-bold text-gray-800">
+                                            <span>Total</span>
+                                            <span>{formatMoney(cartTotal)}</span>
+                                        </div>
+                                        <button onClick={handleCheckout} className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2">
+                                            <Icons.Whatsapp /> Enviar Pedido
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* ADMIN */}
+                        {view === 'admin' && (
+                            <div className="min-h-screen bg-gray-100">
+                                <div className="bg-slate-800 text-white p-4 flex justify-between items-center sticky top-0">
+                                    <h2 className="font-bold flex gap-2 items-center"><Icons.Settings /> Admin</h2>
+                                    <button onClick={() => setView('home')} className="text-xs bg-slate-700 px-3 py-1 rounded">Sair</button>
+                                </div>
+                                <div className="p-4 space-y-6">
+                                    <div className="bg-white p-4 rounded-xl shadow-sm">
+                                        <h3 className="font-bold mb-3 text-sm uppercase text-gray-500">Novo Produto</h3>
+                                        <div className="space-y-3">
+                                            <input placeholder="Nome" className="w-full border p-2 rounded" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})}/>
+                                            <input placeholder="Preço" type="number" className="w-full border p-2 rounded" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})}/>
+                                            <select className="w-full border p-2 rounded" value={newProduct.category} onChange={e => setNewProduct({...newProduct, category: e.target.value})}>
+                                                {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                                            </select>
+                                            <button onClick={() => {
+                                                if(!newProduct.name || !newProduct.price) return;
+                                                setProducts([...products, {...newProduct, id: Date.now(), price: parseFloat(newProduct.price)}]);
+                                                setNewProduct({ name: '', price: '', category: 'Mercearia', description: '', image: 'https://placehold.co/400x300' });
+                                                alert("Salvo!");
+                                            }} className="w-full bg-slate-800 text-white font-bold py-2 rounded">Adicionar</button>
+                                        </div>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {products.map(p => (
+                                            <div key={p.id} className="bg-white p-3 rounded flex justify-between items-center">
+                                                <span className="text-sm font-medium">{p.name}</span>
+                                                <button onClick={() => { if(confirm("Deletar?")) setProducts(products.filter(x => x.id !== p.id)) }} className="text-red-500"><Icons.Trash /></button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                    </main>
+
+                    {/* MENU INFERIOR (Fixo na Home) */}
+                    {view === 'home' && (
+                        <div className="fixed bottom-0 w-full max-w-md bg-white border-t flex justify-around py-2 safe-bottom z-10">
+                            <button onClick={() => window.scrollTo({top:0, behavior:'smooth'})} className="flex flex-col items-center text-emerald-600"><Icons.Home /><span className="text-[10px] font-bold">Início</span></button>
+                            <button onClick={() => setView('cart')} className="flex flex-col items-center text-gray-400 hover:text-emerald-600"><Icons.Cart /><span className="text-[10px] font-bold">Carrinho</span></button>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
